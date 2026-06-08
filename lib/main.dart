@@ -1,58 +1,50 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:google_fonts/google_fonts.dart';
+
 import 'providers/chamado_provider.dart';
-import 'providers/theme_provider.dart'; 
-import 'views/splash_page.dart'; // AQUI: Importação da nova Splash Screen
+import 'screens/main_screen.dart';
+import 'screens/login_screen.dart';
 
 void main() {
   runApp(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => ChamadoProvider()..loadChamados()),
-        ChangeNotifierProvider(create: (_) => ThemeProvider()), 
-      ],
-      child: const SOSCidadeApp(),
+    ChangeNotifierProvider(
+      create: (_) => ChamadoProvider(),
+      child: const MyApp(),
     ),
   );
 }
 
-class SOSCidadeApp extends StatelessWidget {
-  const SOSCidadeApp({Key? key}) : super(key: key);
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<ThemeProvider>(
-      builder: (context, themeProvider, child) {
-        return MaterialApp(
-          title: 'SOS Cidade',
-          debugShowCheckedModeBanner: false,
-          themeMode: themeProvider.themeMode, 
-          
-          theme: ThemeData(
-            primarySwatch: Colors.blue,
-            brightness: Brightness.light,
-            scaffoldBackgroundColor: Colors.grey.shade100,
-            appBarTheme: const AppBarTheme(
-              backgroundColor: Colors.blue,
-              foregroundColor: Colors.white,
-            ),
-          ),
-          
-          darkTheme: ThemeData(
-            brightness: Brightness.dark,
-            primarySwatch: Colors.blue,
-            scaffoldBackgroundColor: Colors.grey.shade900,
-            appBarTheme: AppBarTheme(
-              backgroundColor: Colors.grey.shade900,
-              foregroundColor: Colors.white,
-              elevation: 1,
-            ),
-          ),
-          
-          // AQUI: A SplashPage agora é a primeira tela que carrega
-          home: const SplashPage(), 
-        );
-      },
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'SOS CIDADE',
+      themeMode: ThemeMode.system,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.indigo,
+          brightness: Brightness.light,
+        ),
+        textTheme: GoogleFonts.outfitTextTheme(ThemeData.light().textTheme),
+        useMaterial3: true,
+      ),
+      darkTheme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.indigo,
+          brightness: Brightness.dark,
+        ),
+        textTheme: GoogleFonts.outfitTextTheme(ThemeData.dark().textTheme),
+        useMaterial3: true,
+      ),
+      home: Consumer<ChamadoProvider>(
+        builder: (_, provider, __) {
+          return provider.autenticado ? const MainScreen() : const LoginScreen();
+        },
+      ),
     );
   }
 }

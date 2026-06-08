@@ -1,16 +1,17 @@
-import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
-import '../models/chamado_model.dart';
+import 'package:sqflite/sqflite.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();
+
   static Database? _database;
 
   DatabaseHelper._init();
 
   Future<Database> get database async {
     if (_database != null) return _database!;
-    _database = await _initDB('chamados.db');
+
+    _database = await _initDB('soscidade.db');
     return _database!;
   }
 
@@ -18,38 +19,82 @@ class DatabaseHelper {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, filePath);
 
-    return await openDatabase(path, version: 1, onCreate: _createDB);
+    return openDatabase(
+      path,
+      version: 2,
+      onCreate: _createDB,
+      onUpgrade: _upgradeDB,
+    );
   }
 
-  Future _createDB(Database db, int version) async {
+  Future<void> _createDB(Database db, int version) async {
     await db.execute('''
-      CREATE TABLE chamados (
+      CREATE TABLE chamados(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        titulo TEXT NOT NULL,
-        descricao TEXT NOT NULL,
-        categoria TEXT NOT NULL,
-        prioridade TEXT NOT NULL,
-        bairro TEXT NOT NULL,
-        responsavel TEXT NOT NULL,
-        data TEXT NOT NULL,
-        status TEXT NOT NULL
+        titulo TEXT UNIQUE,
+        descricao TEXT,
+        categoria TEXT,
+        prioridade TEXT,
+        bairro TEXT,
+        responsavel TEXT,
+        status TEXT,
+        data TEXT,
+        imagens TEXT,
+        latitude REAL DEFAULT -23.5505,
+        longitude REAL DEFAULT -46.6333,
+        favorito INTEGER DEFAULT 0,
+        sincronizado INTEGER DEFAULT 0,
+        origem TEXT DEFAULT 'app'
       )
     ''');
   }
 
-  Future<int> insertChamado(Chamado chamado) async {
-    final db = await instance.database;
-    return await db.insert('chamados', chamado.toMap());
+  Future<void> _upgradeDB(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await _addColumnIfMissing(
+        db,
+        'chamados',
+        'latitude',
+        'REAL DEFAULT -23.5505',
+      );
+      await _addColumnIfMissing(
+        db,
+        'chamados',
+        'longitude',
+        'REAL DEFAULT -46.6333',
+      );
+      await _addColumnIfMissing(
+        db,
+        'chamados',
+        'favorito',
+        'INTEGER DEFAULT 0',
+      );
+      await _addColumnIfMissing(
+        db,
+        'chamados',
+        'sincronizado',
+        'INTEGER DEFAULT 0',
+      );
+      await _addColumnIfMissing(
+        db,
+        'chamados',
+        'origem',
+        "TEXT DEFAULT 'app'",
+      );
+    }
   }
 
-  Future<List<Chamado>> fetchChamados() async {
-    final db = await instance.database;
-    final result = await db.query('chamados');
-    return result.map((json) => Chamado.fromMap(json)).toList();
-  }
+  Future<void> _addColumnIfMissing(
+    Database db,
+    String table,
+    String column,
+    String definition,
+  ) async {
+    final info = await db.rawQuery('PRAGMA table_info($table)');
+    final exists = info.any((row) => row['name'] == column);
 
-  Future<int> updateChamado(Chamado chamado) async {
-    final db = await instance.database;
-    return db.update('chamados', chamado.toMap(), where: 'id = ?', whereArgs: [chamado.id]);
+    if (!exists) {
+      await db.execute('ALTER TABLE $table ADD COLUMN $column $definition');
+    }
   }
 }
